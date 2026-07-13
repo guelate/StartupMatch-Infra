@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nestjs
+  namespace: startupmatch
+spec:
+  replicas: 2  # ← 2 pods NestJS sur le même EC2
+  selector:
+    matchLabels:
+      app: nestjs
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0  # ← jamais 0 pod dispo pendant update
+      maxSurge: 1        # ← 1 pod en plus pendant le déploiement
+  template:
+    metadata:
+      labels:
+        app: nestjs
+    spec:
+      containers:
+        - name: api
+          # ← ArgoCD met à jour ce tag automatiquement
+          image: ghcr.io/guelate/startupmatch-backend:latest
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: startupmatch-config
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: startupmatch-secrets
+                  key: DATABASE_URL
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: startupmatch-secrets
+                  key: JWT_SECRET
+          # ← vérifie que le pod est vivant
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          # ← envoie du trafic seulement si le pod est prêt
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 5
