@@ -21,7 +21,7 @@ spec:
       containers:
         - name: api
           # ← ArgoCD met à jour ce tag automatiquement
-          image: ghcr.io/guelate/startupmatch-backend:latest
+          image: ghcr.io/guelate/startupmatch-backend:5b70b65a516a45028054a4f5dc43f70b665df1fd
           ports:
             - containerPort: 3000
           envFrom:
